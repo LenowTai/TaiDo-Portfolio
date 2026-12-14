@@ -303,10 +303,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bar.classList.conta
 matchMedia('(min-width:761px)').addEventListener('change',e=>{if(e.matches)setMenu(false)});
 const cvBtn=document.getElementById('cv');
 cvBtn.onclick=async()=>{const name='CV-DoDaiTai-Marketing-Specialist.pdf';let d=null,blob;
-try{blob=await (await fetch('cv.pdf')).blob()}catch(e){}
+try{blob=await (await fetch('cv.pdf?v=20261214-1719')).blob()}catch(e){}
 try{d=window.claude&&await claude.use('downloads')}catch(e){}
 if(d&&blob){try{await d.save({filename:name,data:blob});return}catch(e){if(e&&e.code==='declined')return}}
-const a=document.createElement('a');a.href='cv.pdf';a.download=name;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
+const a=document.createElement('a');a.href='cv.pdf?v=20261214-1719';a.download=name;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
 </script>
 
 
