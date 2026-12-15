@@ -373,6 +373,7 @@ async function ask(q){
         for(;;){const {done,value}=await rd.read();if(done)break;bump();buf+=dec.decode(value,{stream:true});let k;
           while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line)continue;let o;try{o=JSON.parse(line)}catch(e){continue}
             if(o.t==='s'){setModel(o.model);meta(mt,'TaiDo (fake) đang chuẩn bị phản hồi'+mtag(),true)}
+            else if(o.t==='w'){meta(mt,'TaiDo (fake) đang tìm kiếm trên internet'+(o.q?': “'+o.q.slice(0,60)+'”':'…')+mtag(),true)}
             else if(o.t==='d'&&typeof o.c==='string'){txt+=o.c;showText(txt);meta(mt,'TaiDo (fake) đang viết: '+fmt(o.n||0)+' token'+mtag(),true)}
             else if(o.t==='done')res=o}}
         clearTimeout(to);
