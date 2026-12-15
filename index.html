@@ -356,7 +356,7 @@ async function ask(q){
   let answer=FALLBACK,ok=false,stop=false,note='';
   try{
     if(CHAT_ENDPOINT&&!CHAT_ENDPOINT.includes('YOUR-')){
-      const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
+      const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),60000);
       const r=await fetch(CHAT_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:sid,messages:hist.slice(-8)}),signal:ctl.signal});
       clearTimeout(to);
       if(r.ok){const d=await r.json();if(d&&typeof d.reply==='string'&&d.reply.trim()){answer=d.reply.trim();ok=!d.error;stop=!!d.limit;if(typeof d.limitNote==='string')note=d.limitNote;if(!d.error)setUsage(d)}}
