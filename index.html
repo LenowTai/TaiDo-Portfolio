@@ -305,10 +305,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bar.classList.conta
 matchMedia('(min-width:761px)').addEventListener('change',e=>{if(e.matches)setMenu(false)});
 const cvBtn=document.getElementById('cv');
 cvBtn.onclick=async()=>{const name='CV-DoDaiTai-Marketing-Specialist.pdf';let d=null,blob;
-try{blob=await (await fetch('cv.pdf?v=20261214-1719')).blob()}catch(e){}
+try{blob=await (await fetch('cv.pdf?v=20261225-1715')).blob()}catch(e){}
 try{d=window.claude&&await claude.use('downloads')}catch(e){}
 if(d&&blob){try{await d.save({filename:name,data:blob});return}catch(e){if(e&&e.code==='declined')return}}
-const a=document.createElement('a');a.href='cv.pdf?v=20261214-1719';a.download=name;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
+const a=document.createElement('a');a.href='cv.pdf?v=20261225-1715';a.download=name;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
 </script>
 
 
@@ -321,32 +321,31 @@ const a=document.createElement('a');a.href='cv.pdf?v=20261214-1719';a.download=n
 <div class="chat-msgs" id="chat-msgs" aria-live="polite"></div>
 <div class="chat-chips" id="chat-chips"><button type="button">Tài ở đâu?</button><button type="button">Thế mạnh của Tài là gì?</button></div>
 <div class="chat-in"><input id="chat-input" type="text" maxlength="400" placeholder="Nhập câu hỏi về Tài…" autocomplete="off" enterkeyhint="send" aria-label="Nhập câu hỏi"><button type="button" id="chat-send" aria-label="Gửi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
-<div class="chat-usage" id="chat-usage" role="meter" aria-label="Hạn mức token đã dùng trong phiên" aria-valuemin="0"><div class="ubar"><i id="usage-fill"></i></div><span id="usage-txt">Đã dùng 0 / 50.000 token</span></div>
+<div class="chat-usage" id="chat-usage" role="meter" aria-label="Hạn mức token đã dùng hôm nay" aria-valuemin="0"><div class="ubar"><i id="usage-fill"></i></div><span id="usage-txt">Đang tải hạn mức…</span></div>
 <p class="chat-note">Mình là TaiDo (fake) – trợ lý AI của TaiDo, phụ trách giải đáp nhanh các câu hỏi cơ bản về bản thân trong phạm vi được phép. Để trao đổi kỹ hơn hoặc cần thông tin chuẩn xác nhất, anh/chị hãy liên hệ trực tiếp với TaiDo qua số 0934.846.865.</p>
 </div></div>
 <script>
 // === CẤU HÌNH: dán địa chỉ Cloudflare Worker của bạn vào đây (xem worker.js và HUONG-DAN.md) ===
 const CHAT_ENDPOINT='https://taido-chat.taido1010-qn.workers.dev/';
-// Giới hạn phía trình duyệt: số câu hỏi tối đa mỗi phiên (lớp bảo vệ thêm; giới hạn token thật nằm ở Worker)
-const MAX_QUESTIONS=12;
 (()=>{
 const root=document.getElementById('chat'),fab=document.getElementById('chat-fab'),tip=document.getElementById('chat-tip'),x=document.getElementById('chat-x'),
 msgs=document.getElementById('chat-msgs'),chips=document.getElementById('chat-chips'),inp=document.getElementById('chat-input'),send=document.getElementById('chat-send');
 // Hiện khi không kết nối được (Worker hết lượt gọi miễn phí, mất mạng, quá thời gian chờ...)
 const FALLBACK='Hôm nay có vẻ như đã quá giới hạn lượt trao đổi rồi, TaiDo (fake) rất xin lỗi vì sự bất tiện này. Hãy liên hệ với TaiDo qua số điện thoại 0934.846.865 để trao đổi chi tiết và đầy đủ hơn';
-const hist=[];let busy=false,greeted=false,ended=false,asked=0;
+const hist=[];let busy=false,greeted=false,ended=false;
 const LIMIT_MSG='Đã đến giới hạn số câu hỏi của phiên này. Anh/chị có thể liên hệ với TaiDo qua số điện thoại: 0934.846.865 để trao đổi chi tiết và đầy đủ.';
 let sid='';try{sid=sessionStorage.getItem('taido-chat-sid')||'';if(!sid){sid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));sessionStorage.setItem('taido-chat-sid',sid)}}catch(e){sid=Date.now().toString(36)+Math.random().toString(36).slice(2)}
-let uUsed=0,uMax=0;try{uUsed=+sessionStorage.getItem('taido-chat-used')||0;uMax=+sessionStorage.getItem('taido-chat-max')||0}catch(e){}
+// Hạn mức token theo NGÀY (do Worker đếm theo địa chỉ mạng), mới lại lúc 7 giờ sáng
+let uUsed=0,uMax=0;
 const uBox=document.getElementById('chat-usage'),uFill=document.getElementById('usage-fill'),uTxt=document.getElementById('usage-txt');
 const fmt=n=>Math.round(n).toLocaleString('vi-VN');
-function showUsage(){if(!uMax){uFill.style.width='0';uTxt.textContent='Đang tải hạn mức…';return}const shown=Math.min(uUsed,uMax),pct=uMax?Math.min(100,shown/uMax*100):0;uFill.style.width=pct+'%';uTxt.textContent='Đã dùng '+fmt(shown)+' / '+fmt(uMax)+' token';uBox.setAttribute('aria-valuemax',uMax);uBox.setAttribute('aria-valuenow',shown);uBox.classList.toggle('full',shown>=uMax)}
-function setUsage(d){if(typeof d.max==='number'&&d.max>0)uMax=d.max;if(typeof d.used==='number')uUsed=d.used;else if(typeof d.spent==='number')uUsed+=d.spent;try{sessionStorage.setItem('taido-chat-used',uUsed);sessionStorage.setItem('taido-chat-max',uMax)}catch(e){}showUsage()}
+function showUsage(){if(!uMax){uFill.style.width='0';uTxt.textContent='Đang tải hạn mức…';return}const shown=Math.min(uUsed,uMax),pct=uMax?Math.min(100,shown/uMax*100):0;uFill.style.width=pct+'%';uTxt.textContent='Hôm nay đã dùng '+fmt(shown)+' / '+fmt(uMax)+' token';uBox.setAttribute('aria-valuemax',uMax);uBox.setAttribute('aria-valuenow',shown);uBox.classList.toggle('full',shown>=uMax)}
+function setUsage(d){if(typeof d.max==='number'&&d.max>0)uMax=d.max;if(typeof d.used==='number')uUsed=d.used;else if(typeof d.spent==='number')uUsed+=d.spent;if(uMax&&uUsed>=uMax&&!busy&&!ended)endChat();showUsage()}
 showUsage();
 let peeked=false,model='';try{model=sessionStorage.getItem('taido-chat-model')||''}catch(e){}
 const setModel=m=>{if(typeof m==='string'&&m){model=m;try{sessionStorage.setItem('taido-chat-model',m)}catch(e){}}};
 async function peekUsage(){if(peeked||!CHAT_ENDPOINT||CHAT_ENDPOINT.includes('YOUR-'))return;peeked=true;try{const r=await fetch(CHAT_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:sid,peek:true})});if(r.ok){const d=await r.json();if(d&&typeof d.max==='number')setUsage({max:d.max,used:typeof d.used==='number'?d.used:undefined});if(d)setModel(d.model)}}catch(e){}if(!uMax){peeked=false;uTxt.textContent='Đang tải hạn mức…';setTimeout(()=>{peekUsage().then(()=>{if(!uMax)uTxt.textContent='Chưa tải được hạn mức'})},3000)}}
-const endChat=()=>{ended=true;inp.disabled=true;send.disabled=true;inp.placeholder='Phiên trò chuyện đã kết thúc';chips.style.display='none'};
+const endChat=()=>{ended=true;inp.disabled=true;send.disabled=true;inp.placeholder='Đã đến giới hạn token hôm nay';chips.style.display='none'};
 const add=(cls,text)=>{const d=document.createElement('div');d.className='m '+cls;d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d};
 function open(){root.classList.add('open');peekUsage();if(!greeted){greeted=true;add('bot','Xin chào! Anh/chị muốn biết thêm/ tóm tắt gì về mình?')}setTimeout(()=>inp.focus(),50)}
 function close(){root.classList.remove('open');fab.focus()}
@@ -355,7 +354,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.cont
 const meta=(el,text,live)=>{el.textContent=text;el.classList.toggle('live',!!live)};
 const mtag=()=>model?' · '+model:'';
 async function ask(q){
-  q=q.trim();if(!q||busy||ended)return;if(asked>=MAX_QUESTIONS){add('bot',LIMIT_MSG);endChat();return}asked++;busy=true;send.disabled=true;chips.style.display='none';inp.value='';
+  q=q.trim();if(!q||busy||ended)return;busy=true;send.disabled=true;chips.style.display='none';inp.value='';
   add('me',q);hist.push({role:'user',content:q});
   // Bong bóng "đang chuẩn bị" + dòng trạng thái (token đang chạy, model) ngay bên dưới
   const t=document.createElement('div');t.className='m bot typing';t.innerHTML='<i></i><i></i><i></i>';msgs.appendChild(t);
@@ -385,7 +384,7 @@ async function ask(q){
   if(ok&&typeof res.spent==='number')meta(mt,fmt(res.spent)+' token'+mtag(),false);else mt.remove();
   if(note)add('bot',note);
   if(ok)hist.push({role:'assistant',content:answer});else hist.pop();
-  busy=false;if(!stop&&asked>=MAX_QUESTIONS&&ok){add('bot',LIMIT_MSG);stop=true}if(stop){endChat();return}send.disabled=false;inp.focus();
+  busy=false;if(stop){endChat();return}send.disabled=false;inp.focus();
 }
 send.addEventListener('click',()=>ask(inp.value));
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();ask(inp.value)}});
